@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vault // Password Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0B0E13;
+    --bg-panel: #12161D;
+    --line: #232A35;
+    --text: #ECEBE6;
+    --text-dim: #8A93A3;
+    --steel: #5B7A99;
+    --weak: #E5484D;
+    --fair: #F5A623;
+    --good: #4FB0C6;
+    --strong: #35C46A;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Inter', sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(91,122,153,0.10), transparent 40%),
+      radial-gradient(circle at 85% 90%, rgba(53,196,106,0.06), transparent 40%),
+      var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    min-height:100vh;
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding:56px 20px;
+  }
+  .wrap{ width:100%; max-width:640px; }
+
+  .eyebrow{
+    font-family:var(--mono);
+    font-size:12px;
+    letter-spacing:0.18em;
+    color:var(--steel);
+    text-transform:uppercase;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:10px;
+  }
+  .eyebrow::before{
+    content:"";
+    width:8px;height:8px;border-radius:50%;
+    background:var(--steel);
+    box-shadow:0 0 8px var(--steel);
+  }
+  h1{
+    font-family:var(--mono);
+    font-weight:800;
+    font-size:clamp(28px,5vw,38px);
+    margin:0 0 6px 0;
+    letter-spacing:-0.01em;
+  }
+  .sub{
+    color:var(--text-dim);
+    font-size:14.5px;
+    margin:0 0 34px 0;
+    max-width:46ch;
+  }
+
+  .panel{
+    background:var(--bg-panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:28px;
+  }
+
+  /* --- Output display --- */
+  .output-row{
+    display:flex;
+    align-items:center;
+    background:#0D1117;
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:0 8px 0 18px;
+    margin-bottom:10px;
+    transition:border-color .2s ease;
+  }
+  .output-row.copied{ border-color: var(--strong); }
+  #output{
+    flex:1;
+    font-family:var(--mono);
+    font-size:19px;
+    letter-spacing:0.04em;
+    padding:20px 0;
+    word-break:break-all;
+    user-select:all;
+  }
+  .icon-btn{
+    background:transparent;
+    border:0;
+    color:var(--text-dim);
+    font-family:var(--mono);
+    font-size:11px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    padding:10px 12px;
+    cursor:pointer;
+    border-radius:6px;
+    flex-shrink:0;
+  }
+  .icon-btn:hover{ color:var(--text); background:#1A2029; }
+  .icon-btn:focus-visible{ outline:2px solid var(--steel); outline-offset:2px; }
+
+  .meta-row{
+    display:flex;
+    justify-content:space-between;
+    font-family:var(--mono);
+    font-size:11px;
+    color:var(--text-dim);
+    letter-spacing:0.06em;
+    margin-bottom:30px;
+    padding:0 2px;
+  }
+  .meta-row .strength{ font-weight:700; transition:color .3s ease; }
+
+  /* --- Length slider --- */
+  .control{ margin-bottom:24px; }
+  .control-label{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    font-family:var(--mono);
+    font-size:11px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:var(--text-dim);
+    margin-bottom:12px;
+  }
+  .control-label .val{ color:var(--text); font-size:15px; }
+
+  input[type="range"]{
+    width:100%;
+    -webkit-appearance:none;
+    height:4px;
+    border-radius:2px;
+    background:var(--line);
+    outline:0;
+  }
+  input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance:none;
+    width:18px; height:18px;
+    border-radius:50%;
+    background:var(--steel);
+    border:3px solid var(--bg-panel);
+    box-shadow:0 0 0 1px var(--steel);
+    cursor:pointer;
+    margin-top:-7px;
+  }
+  input[type="range"]::-webkit-slider-runnable-track{
+    height:4px; border-radius:2px;
+  }
+  input[type="range"]::-moz-range-thumb{
+    width:18px; height:18px;
+    border-radius:50%;
+    background:var(--steel);
+    border:3px solid var(--bg-panel);
+    box-shadow:0 0 0 1px var(--steel);
+    cursor:pointer;
+  }
+  input[type="range"]:focus-visible{ outline:2px solid var(--steel); outline-offset:4px; }
+
+  /* --- Toggles --- */
+  .toggles{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+    margin-bottom:26px;
+    padding-top:22px;
+    border-top:1px dashed var(--line);
+  }
+  .toggle-item{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-family:var(--mono);
+    font-size:12.5px;
+    color:var(--text);
+    cursor:pointer;
+    user-select:none;
+    padding:4px 0;
+  }
+  .toggle-item input{
+    appearance:none;
+    -webkit-appearance:none;
+    width:17px; height:17px;
+    border-radius:4px;
+    border:1.5px solid var(--line);
+    background:#0D1117;
+    cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    flex-shrink:0;
+    transition:all .2s ease;
+  }
+  .toggle-item input:checked{
+    background:var(--strong);
+    border-color:var(--strong);
+  }
+  .toggle-item input:checked::after{
+    content:"✓";
+    color:#0B0E13;
+    font-size:11px;
+    font-weight:700;
+  }
+  .toggle-item input:disabled{ opacity:0.35; cursor:not-allowed; }
+  .toggle-item input:focus-visible{ outline:2px solid var(--steel); outline-offset:2px; }
+
+  .generate-btn{
+    width:100%;
+    background:var(--steel);
+    color:#0B0E13;
+    border:0;
+    border-radius:8px;
+    font-family:var(--mono);
+    font-weight:700;
+    font-size:13.5px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    padding:16px;
+    cursor:pointer;
+    transition:filter .2s ease, transform .1s ease;
+  }
+  .generate-btn:hover{ filter:brightness(1.12); }
+  .generate-btn:active{ transform:scale(0.99); }
+  .generate-btn:focus-visible{ outline:2px solid var(--strong); outline-offset:3px; }
+
+  .footer-note{
+    text-align:center;
+    color:#4A5262;
+    font-family:var(--mono);
+    font-size:11px;
+    letter-spacing:0.06em;
+    margin-top:20px;
+  }
+
+  @media (max-width:480px){
+    .toggles{ grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">Vault // Security Utility</div>
+  <h1>Password Generator</h1>
+  <p class="sub">Generate a strong, random password. Nothing leaves this page — every character is chosen locally in your browser.</p>
+
+  <div class="panel">
+
+    <div class="output-row" id="outputRow">
+      <div id="output">Click generate</div>
+      <button class="icon-btn" id="copyBtn" type="button">Copy</button>
+      <button class="icon-btn" id="refreshBtn" type="button" title="Regenerate">↻</button>
+    </div>
+    <div class="meta-row">
+      <span id="entropyLabel">Entropy: —</span>
+      <span class="strength" id="strengthLabel" style="color:var(--text-dim)">—</span>
+    </div>
+
+    <div class="control">
+      <div class="control-label">
+        <span>Length</span>
+        <span class="val" id="lengthVal">16</span>
+      </div>
+      <input type="range" id="lengthSlider" min="6" max="48" value="16">
+    </div>
+
+    <div class="toggles">
+      <label class="toggle-item">
+        <input type="checkbox" id="optUpper" checked>
+        Uppercase (A-Z)
+      </label>
+      <label class="toggle-item">
+        <input type="checkbox" id="optLower" checked>
+        Lowercase (a-z)
+      </label>
+      <label class="toggle-item">
+        <input type="checkbox" id="optNum" checked>
+        Numbers (0-9)
+      </label>
+      <label class="toggle-item">
+        <input type="checkbox" id="optSpecial" checked>
+        Symbols (!@#$...)
+      </label>
+      <label class="toggle-item">
+        <input type="checkbox" id="optAmbiguous">
+        Exclude ambiguous (l 1 I O 0)
+      </label>
+    </div>
+
+    <button class="generate-btn" id="generateBtn" type="button">Generate Password</button>
+  </div>
+
+  <div class="footer-note">RUNS ENTIRELY CLIENT-SIDE // USES CRYPTO.GETRANDOMVALUES</div>
+</div>
+
+<script>
+  const output = document.getElementById('output');
+  const outputRow = document.getElementById('outputRow');
+  const copyBtn = document.getElementById('copyBtn');
+  const refreshBtn = document.getElementById('refreshBtn');
+  const generateBtn = document.getElementById('generateBtn');
+  const lengthSlider = document.getElementById('lengthSlider');
+  const lengthVal = document.getElementById('lengthVal');
+  const entropyLabel = document.getElementById('entropyLabel');
+  const strengthLabel = document.getElementById('strengthLabel');
+
+  const optUpper = document.getElementById('optUpper');
+  const optLower = document.getElementById('optLower');
+  const optNum = document.getElementById('optNum');
+  const optSpecial = document.getElementById('optSpecial');
+  const optAmbiguous = document.getElementById('optAmbiguous');
+
+  const SETS = {
+    upper: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+    lower: 'abcdefghijklmnopqrstuvwxyz',
+    num: '0123456789',
+    special: '!@#$%^&*()_-+=[]{}|;:,.<>?'
+  };
+  const AMBIGUOUS = 'l1IO0';
+
+  lengthSlider.addEventListener('input', () => {
+    lengthVal.textContent = lengthSlider.value;
+  });
+
+  function buildPool(){
+    let pool = '';
+    if (optUpper.checked) pool += SETS.upper;
+    if (optLower.checked) pool += SETS.lower;
+    if (optNum.checked) pool += SETS.num;
+    if (optSpecial.checked) pool += SETS.special;
+    if (optAmbiguous.checked){
+      pool = pool.split('').filter(c => !AMBIGUOUS.includes(c)).join('');
+    }
+    return pool;
+  }
+
+  function secureRandomInt(max){
+    const arr = new Uint32Array(1);
+    crypto.getRandomValues(arr);
+    return arr[0] % max;
+  }
+
+  function generate(){
+    const length = parseInt(lengthSlider.value, 10);
+    const pool = buildPool();
+
+    if (pool.length === 0){
+      output.textContent = 'Select at least one character type';
+      entropyLabel.textContent = 'Entropy: —';
+      strengthLabel.textContent = '—';
+      strengthLabel.style.color = 'var(--text-dim)';
+      return;
+    }
+
+    // guarantee at least one char from each selected set
+    const requiredSets = [];
+    if (optUpper.checked) requiredSets.push(SETS.upper);
+    if (optLower.checked) requiredSets.push(SETS.lower);
+    if (optNum.checked) requiredSets.push(SETS.num);
+    if (optSpecial.checked) requiredSets.push(SETS.special);
+
+    let chars = [];
+    requiredSets.forEach(set => {
+      let filtered = optAmbiguous.checked ? set.split('').filter(c => !AMBIGUOUS.includes(c)).join('') : set;
+      if (filtered.length > 0) chars.push(filtered[secureRandomInt(filtered.length)]);
+    });
+
+    while (chars.length < length){
+      chars.push(pool[secureRandomInt(pool.length)]);
+    }
+
+    // shuffle (Fisher-Yates with secure random)
+    for (let i = chars.length - 1; i > 0; i--){
+      const j = secureRandomInt(i + 1);
+      [chars[i], chars[j]] = [chars[j], chars[i]];
+    }
+
+    const password = chars.slice(0, length).join('');
+    output.textContent = password;
+
+    const entropy = Math.round(length * Math.log2(pool.length));
+    entropyLabel.textContent = `Entropy: ${entropy} bits`;
+
+    let label, color;
+    if (entropy < 40){ label = 'Weak'; color = 'var(--weak)'; }
+    else if (entropy < 60){ label = 'Fair'; color = 'var(--fair)'; }
+    else if (entropy < 80){ label = 'Good'; color = 'var(--good)'; }
+    else { label = 'Strong'; color = 'var(--strong)'; }
+    strengthLabel.textContent = label;
+    strengthLabel.style.color = color;
+
+    outputRow.classList.remove('copied');
+  }
+
+  copyBtn.addEventListener('click', async () => {
+    const text = output.textContent;
+    if (!text || text.includes(' ')) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      copyBtn.textContent = 'Copied';
+      outputRow.classList.add('copied');
+      setTimeout(() => {
+        copyBtn.textContent = 'Copy';
+        outputRow.classList.remove('copied');
+      }, 1500);
+    } catch (e){
+      copyBtn.textContent = 'Failed';
+    }
+  });
+
+  generateBtn.addEventListener('click', generate);
+  refreshBtn.addEventListener('click', generate);
+
+  // keep at least one option checked
+  [optUpper, optLower, optNum, optSpecial].forEach(el => {
+    el.addEventListener('change', () => {
+      const checkedCount = [optUpper, optLower, optNum, optSpecial].filter(c => c.checked).length;
+      if (checkedCount === 0){
+        el.checked = true;
+      }
+    });
+  });
+
+  generate();
+</script>
+</body>
+</html>
